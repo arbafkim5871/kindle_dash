@@ -69,67 +69,35 @@ function get(url, cb){
   };
   x.send();
 }
-function stamp(){
-  var d = new Date();
-  document.getElementById('updated').innerHTML =
-    '날씨·뉴스 마지막 갱신: ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' (1시간마다 자동 갱신)';
-}
 
-// ---- 날씨: Open-Meteo (과천 좌표) ----
+// ---- 날씨·뉴스: 서버(GitHub Actions)가 1시간마다 갱신하는 data.json 읽기 ----
 var WCODE = {0:'맑음',1:'대체로 맑음',2:'부분적으로 흐림',3:'흐림',45:'안개',48:'안개',
   51:'약한 이슬비',53:'이슬비',55:'강한 이슬비',61:'약한 비',63:'비',65:'강한 비',
   71:'약한 눈',73:'눈',75:'강한 눈',77:'싸락눈',80:'소나기',81:'소나기',82:'강한 소나기',
   85:'눈 소나기',86:'눈 소나기',95:'뇌우',96:'우박 동반 뇌우',99:'우박 동반 뇌우'};
-function loadWeather(){
-  var url = 'https://api.open-meteo.com/v1/forecast?latitude=37.4292&longitude=126.9876'
-    + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code'
-    + '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max'
-    + '&timezone=Asia%2FSeoul&forecast_days=2';
-  get(url, function(t){
-    if (!t) { document.getElementById('wdesc').innerHTML = '날씨를 불러오지 못했어요'; return; }
-    var j = JSON.parse(t), c = j.current, dy = j.daily;
-    document.getElementById('temp').innerHTML = Math.round(c.temperature_2m) + '°';
-    document.getElementById('wdesc').innerHTML = WCODE[c.weather_code] || '';
-    document.getElementById('wdetail').innerHTML =
-      '체감 ' + Math.round(c.apparent_temperature) + '° · 습도 ' + c.relative_humidity_2m + '%<br>'
-      + '오늘 최고 ' + Math.round(dy.temperature_2m_max[0]) + '° / 최저 ' + Math.round(dy.temperature_2m_min[0])
-      + '° · 강수확률 ' + dy.precipitation_probability_max[0] + '%<br>'
-      + '내일 최고 ' + Math.round(dy.temperature_2m_max[1]) + '° / 최저 ' + Math.round(dy.temperature_2m_min[1]) + '°';
-    stamp();
-  });
-}
-
-// ---- 뉴스: 구글 뉴스 RSS (프록시 경유, 실패 시 대체 프록시) ----
-function parseNews(xml){
-  var items = [], re = /<item>([\s\S]*?)<\/item>/g, m;
-  while ((m = re.exec(xml)) !== null && items.length < 6) {
-    var block = m[1];
-    var title = (block.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '';
-    var src = (block.match(/<source[^>]*>([\s\S]*?)<\/source>/) || [])[1] || '';
-    title = title.replace(/<!\[CDATA\[|\]\]>/g, '');
-    if (src && title.slice(-(src.length + 3)) === ' - ' + src) title = title.slice(0, -(src.length + 3));
-    if (title) items.push({ title: title, src: src });
-  }
-  return items;
-}
-function showNews(items){
-  if (!items.length) { document.getElementById('news').innerHTML = '<li>뉴스를 불러오지 못했어요</li>'; return; }
-  var html = '';
-  for (var i = 0; i < items.length; i++) {
-    html += '<li>' + items[i].title
-      + (items[i].src ? ' <span class="src">' + items[i].src + '</span>' : '') + '</li>';
-  }
-  document.getElementById('news').innerHTML = html;
-  stamp();
-}
-function loadNews(){
-  var rss = 'https://news.google.com/rss?hl=ko&gl=KR&ceid=KR:ko';
-  get('https://api.allorigins.win/raw?url=' + encodeURIComponent(rss), function(t){
-    if (t && t.indexOf('<item>') > -1) { showNews(parseNews(t)); return; }
-    get('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(rss), function(t2){
-      if (t2 && t2.indexOf('<item>') > -1) showNews(parseNews(t2));
-      else showNews([]);
-    });
+function loadData(){
+  get('data.json?t=' + new Date().getTime(), function(t){
+    if (!t) return;
+    var j = JSON.parse(t);
+    if (j.weather) {
+      var w = j.weather;
+      document.getElementById('temp').innerHTML = w.temp + '°';
+      document.getElementById('wdesc').innerHTML = WCODE[w.code] || '';
+      document.getElementById('wdetail').innerHTML =
+        '체감 ' + w.feels + '° · 습도 ' + w.humidity + '%<br>'
+        + '오늘 최고 ' + w.today_max + '° / 최저 ' + w.today_min + '° · 강수확률 ' + w.rain_prob + '%<br>'
+        + '내일 최고 ' + w.tomorrow_max + '° / 최저 ' + w.tomorrow_min + '°';
+    }
+    if (j.news && j.news.length) {
+      var html = '';
+      for (var i = 0; i < j.news.length; i++) {
+        html += '<li>' + j.news[i].title
+          + (j.news[i].src ? ' <span class="src">' + j.news[i].src + '</span>' : '') + '</li>';
+      }
+      document.getElementById('news').innerHTML = html;
+    }
+    document.getElementById('updated').innerHTML =
+      '날씨·뉴스 갱신: ' + j.updated + ' (서버에서 1시간마다 자동 갱신)';
   });
 }
 
@@ -145,8 +113,8 @@ function loadAI(){
   });
 }
 
-loadWeather(); loadNews(); loadAI();
-setInterval(function(){ loadWeather(); loadNews(); loadAI(); }, 60 * 60 * 1000);
+loadData(); loadAI();
+setInterval(function(){ loadData(); loadAI(); }, 60 * 60 * 1000);
 </script>
 </body>
 </html>
