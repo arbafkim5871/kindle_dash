@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kindle_dash</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #101418; color: #e8edf2; font-family: sans-serif; padding: 24px; }
+  #clock { font-size: 110px; font-weight: bold; line-height: 1; letter-spacing: 2px; }
+  #date { font-size: 30px; color: #9fb3c8; margin: 8px 0 28px; }
+  .row { display: table; width: 100%; border-spacing: 16px 0; margin: 0 -16px; }
+  .card { display: table-cell; width: 50%; background: #1a2129; border-radius: 16px; padding: 22px; vertical-align: top; }
+  .card h2 { font-size: 22px; color: #9fb3c8; margin-bottom: 14px; font-weight: normal; }
+  #temp { font-size: 72px; font-weight: bold; line-height: 1; }
+  #wdesc { font-size: 26px; margin-top: 8px; }
+  #wdetail { font-size: 20px; color: #9fb3c8; margin-top: 10px; line-height: 1.5; }
+  #news { list-style: none; }
+  #news li { font-size: 22px; line-height: 1.45; padding: 9px 0; border-bottom: 1px solid #2a333f; }
+  #news li:last-child { border-bottom: none; }
+  #news .src { color: #7d93ab; font-size: 17px; }
+  .ai { font-size: 24px; line-height: 1.7; }
+  .ai b { font-size: 30px; }
+  #updated { margin-top: 24px; font-size: 16px; color: #5f7288; }
+</style>
+</head>
+<body>
+<div id="clock">--:--</div>
+<div id="date">불러오는 중…</div>
+
+<div class="row">
+  <div class="card">
+    <h2>과천 날씨</h2>
+    <div id="temp">--°</div>
+    <div id="wdesc">날씨 불러오는 중…</div>
+    <div id="wdetail"></div>
+  </div>
+  <div class="card">
+    <h2>AI 단톡방 사용 현황</h2>
+    <div class="ai" id="ai">불러오는 중…</div>
+  </div>
+</div>
+
+<div class="card" style="display:block; width:auto; margin-top:16px;">
+  <h2>오늘 주요 뉴스</h2>
+  <ul id="news"><li>뉴스 불러오는 중…</li></ul>
+</div>
+
+<div id="updated"></div>
+
+<script>
+// ---- 시계 (1초마다) ----
+var DAYS = ['일','월','화','수','목','금','토'];
+function pad(n){ return (n < 10 ? '0' : '') + n; }
+function tick(){
+  var d = new Date();
+  document.getElementById('clock').innerHTML = pad(d.getHours()) + ':' + pad(d.getMinutes());
+  document.getElementById('date').innerHTML =
+    d.getFullYear() + '년 ' + (d.getMonth()+1) + '월 ' + d.getDate() + '일 ' + DAYS[d.getDay()] + '요일';
+}
+tick(); setInterval(tick, 1000);
+
+// ---- 공통 XHR (오래된 브라우저 호환) ----
+function get(url, cb){
+  var x = new XMLHttpRequest();
+  x.open('GET', url, true);
+  x.onreadystatechange = function(){
+    if (x.readyState === 4) cb(x.status === 200 ? x.responseText : null);
+  };
+  x.send();
+}
+function stamp(){
+  var d = new Date();
+  document.getElementById('updated').innerHTML =
+    '날씨·뉴스 마지막 갱신: ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' (1시간마다 자동 갱신)';
+}
+
+// ---- 날씨: Open-Meteo (과천 좌표) ----
+var WCODE = {0:'맑음',1:'대체로 맑음',2:'부분적으로 흐림',3:'흐림',45:'안개',48:'안개',
+  51:'약한 이슬비',53:'이슬비',55:'강한 이슬비',61:'약한 비',63:'비',65:'강한 비',
+  71:'약한 눈',73:'눈',75:'강한 눈',77:'싸락눈',80:'소나기',81:'소나기',82:'강한 소나기',
+  85:'눈 소나기',86:'눈 소나기',95:'뇌우',96:'우박 동반 뇌우',99:'우박 동반 뇌우'};
+function loadWeather(){
+  var url = 'https://api.open-meteo.com/v1/forecast?latitude=37.4292&longitude=126.9876'
+    + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code'
+    + '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max'
+    + '&timezone=Asia%2FSeoul&forecast_days=2';
+  get(url, function(t){
+    if (!t) { document.getElementById('wdesc').innerHTML = '날씨를 불러오지 못했어요'; return; }
+    var j = JSON.parse(t), c = j.current, dy = j.daily;
+    document.getElementById('temp').innerHTML = Math.round(c.temperature_2m) + '°';
+    document.getElementById('wdesc').innerHTML = WCODE[c.weather_code] || '';
+    document.getElementById('wdetail').innerHTML =
+      '체감 ' + Math.round(c.apparent_temperature) + '° · 습도 ' + c.relative_humidity_2m + '%<br>'
+      + '오늘 최고 ' + Math.round(dy.temperature_2m_max[0]) + '° / 최저 ' + Math.round(dy.temperature_2m_min[0])
+      + '° · 강수확률 ' + dy.precipitation_probability_max[0] + '%<br>'
+      + '내일 최고 ' + Math.round(dy.temperature_2m_max[1]) + '° / 최저 ' + Math.round(dy.temperature_2m_min[1]) + '°';
+    stamp();
+  });
+}
+
+// ---- 뉴스: 구글 뉴스 RSS (프록시 경유, 실패 시 대체 프록시) ----
+function parseNews(xml){
+  var items = [], re = /<item>([\s\S]*?)<\/item>/g, m;
+  while ((m = re.exec(xml)) !== null && items.length < 6) {
+    var block = m[1];
+    var title = (block.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '';
+    var src = (block.match(/<source[^>]*>([\s\S]*?)<\/source>/) || [])[1] || '';
+    title = title.replace(/<!\[CDATA\[|\]\]>/g, '');
+    if (src && title.slice(-(src.length + 3)) === ' - ' + src) title = title.slice(0, -(src.length + 3));
+    if (title) items.push({ title: title, src: src });
+  }
+  return items;
+}
+function showNews(items){
+  if (!items.length) { document.getElementById('news').innerHTML = '<li>뉴스를 불러오지 못했어요</li>'; return; }
+  var html = '';
+  for (var i = 0; i < items.length; i++) {
+    html += '<li>' + items[i].title
+      + (items[i].src ? ' <span class="src">' + items[i].src + '</span>' : '') + '</li>';
+  }
+  document.getElementById('news').innerHTML = html;
+  stamp();
+}
+function loadNews(){
+  var rss = 'https://news.google.com/rss?hl=ko&gl=KR&ceid=KR:ko';
+  get('https://api.allorigins.win/raw?url=' + encodeURIComponent(rss), function(t){
+    if (t && t.indexOf('<item>') > -1) { showNews(parseNews(t)); return; }
+    get('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(rss), function(t2){
+      if (t2 && t2.indexOf('<item>') > -1) showNews(parseNews(t2));
+      else showNews([]);
+    });
+  });
+}
+
+// ---- AI 사용 현황 (usage.json, Muse가 갱신) ----
+function loadAI(){
+  get('usage.json?t=' + new Date().getTime(), function(t){
+    if (!t) { document.getElementById('ai').innerHTML = '사용 현황을 불러오지 못했어요'; return; }
+    var j = JSON.parse(t);
+    document.getElementById('ai').innerHTML =
+      'Gemini <b>' + j.gemini + '회</b> 호출<br>'
+      + 'GPT <b>' + j.gpt + '회</b> 호출<br>'
+      + '<span style="color:#9fb3c8; font-size:18px;">Claude 미연결 · ' + j.updated + ' 기준</span>';
+  });
+}
+
+loadWeather(); loadNews(); loadAI();
+setInterval(function(){ loadWeather(); loadNews(); loadAI(); }, 60 * 60 * 1000);
+</script>
+</body>
+</html>
