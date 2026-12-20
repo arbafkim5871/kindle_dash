@@ -1,10 +1,10 @@
 {
- "updated": "2026-12-20 14:24",
+ "updated": "2026-12-20 19:59",
  "weather": {
-  "temp": 2,
+  "temp": -3,
   "desc": "맑음",
-  "feels": -3,
-  "humidity": 43,
+  "feels": -8,
+  "humidity": 76,
   "today_max": 2,
   "today_min": -8,
   "rain_prob": 0,
