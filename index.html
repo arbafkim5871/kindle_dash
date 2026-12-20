@@ -7,24 +7,23 @@
 <title>kindle_dash</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #101418; color: #e8edf2; font-family: sans-serif; padding: 24px; }
-  #clock { font-size: 110px; font-weight: bold; line-height: 1; letter-spacing: 2px; }
-  #date { font-size: 30px; color: #9fb3c8; margin: 8px 0 28px; }
-  .row { display: table; width: 100%; border-spacing: 16px 0; margin: 0 -16px; }
-  .card { display: table-cell; width: 50%; background: #1a2129; border-radius: 16px; padding: 22px; vertical-align: top; }
-  .card h2 { font-size: 22px; color: #9fb3c8; margin-bottom: 14px; font-weight: normal; }
-  #temp { font-size: 72px; font-weight: bold; line-height: 1; }
-  #wdesc { font-size: 26px; margin-top: 8px; }
-  #wdetail { font-size: 20px; color: #9fb3c8; margin-top: 10px; line-height: 1.5; }
-  .world { font-size: 24px; line-height: 1.75; }
-  .world b { font-size: 30px; }
-  .world .off { color: #7d93ab; font-size: 17px; }
-  #fx { list-style: none; }
-  #fx li { font-size: 23px; line-height: 1.5; padding: 8px 0; border-bottom: 1px solid #2a333f; }
-  #fx li:last-child { border-bottom: none; }
-  #fx .cur { color: #9fb3c8; display: inline-block; width: 190px; }
-  #fx .rate { font-weight: bold; font-size: 27px; }
-  #updated { margin-top: 24px; font-size: 16px; color: #5f7288; }
+  body { background: #101418; color: #e8edf2; font-family: sans-serif; padding: 16px 20px; }
+  #clock { font-size: 64px; font-weight: bold; line-height: 1; letter-spacing: 2px; }
+  #date { font-size: 24px; color: #9fb3c8; margin: 4px 0 14px; }
+  .row { display: table; width: 100%; border-spacing: 12px 0; margin: 0 -12px; }
+  .card { display: table-cell; width: 50%; background: #1a2129; border-radius: 14px; padding: 16px 18px; vertical-align: top; }
+  .card h2 { font-size: 18px; color: #9fb3c8; margin-bottom: 10px; font-weight: normal; }
+  #temp { font-size: 52px; font-weight: bold; line-height: 1; }
+  #wdesc { font-size: 22px; margin-top: 6px; }
+  #wdetail { font-size: 17px; color: #9fb3c8; margin-top: 8px; line-height: 1.45; }
+  .world { font-size: 20px; line-height: 1.65; }
+  .world b { font-size: 24px; }
+  .world .off { color: #7d93ab; font-size: 15px; }
+  #fx { list-style: none; overflow: hidden; }
+  #fx li { float: left; width: 50%; font-size: 20px; line-height: 1.5; padding: 6px 0; border-bottom: 1px solid #2a333f; }
+  #fx .cur { color: #9fb3c8; display: inline-block; width: 170px; }
+  #fx .rate { font-weight: bold; font-size: 23px; }
+  #updated { margin-top: 12px; font-size: 14px; color: #5f7288; }
 </style>
 </head>
 <body>
@@ -44,7 +43,7 @@
   </div>
 </div>
 
-<div class="card" style="display:block; width:auto; margin-top:16px;">
+<div class="card" style="display:block; width:auto; margin-top:12px;">
   <h2>환율 (한국수출입은행 매매기준율)</h2>
   <ul id="fx"><li>환율 불러오는 중…</li></ul>
 </div>
