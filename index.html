@@ -124,7 +124,7 @@ function esc(v){
   return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 function loadData(){
-  get('data.json?t=' + new Date().getTime(), function(t){
+  get('https://kindle-dash.kim353.workers.dev/?t=' + new Date().getTime(), function(t){
     if (!t) return;
     var j = JSON.parse(t);
     if (j.weather) {
