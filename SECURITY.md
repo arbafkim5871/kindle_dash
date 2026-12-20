@@ -6,9 +6,10 @@ actually apply to this project. Follow them in every change.
 
 ## Secrets (OWASP: cryptographic failures / sensitive data exposure)
 
-- API keys (KMA, Korea Exim Bank) live only in GitHub Actions secrets
-  (`KMA_SERVICE_KEY`, `EXIM_AUTH_KEY`). Never commit a key value to this
-  public repository, never put one in `data.json`, and never call a keyed
+- API keys (KMA, Korea Exim Bank) live only as Cloudflare Worker secrets
+  (`KMA_SERVICE_KEY`, `EXIM_AUTH_KEY` on the `kindle-dash` Worker; the
+  GitHub Actions copies are legacy backup only). Never commit a key
+  value to this public repository, never put one in `data.json`, and never call a keyed
   API from the browser page.
 - If a key is ever committed by mistake, treat it as leaked: revoke and
   reissue it, do not just delete the line.
@@ -18,8 +19,9 @@ actually apply to this project. Follow them in every change.
 - Values fetched from external APIs are untrusted input. Escape them
   before inserting into the page (`esc()` in `index.html`); never inject
   raw API strings as HTML.
-- Only fetch from the known official endpoints already in `update.py`
-  (apis.data.go.kr, oapi.koreaexim.go.kr, api.open-meteo.com). Adding a
+- Only fetch from the known official endpoints already in `worker.js`
+  (and the legacy `update.py`): apis.data.go.kr, oapi.koreaexim.go.kr,
+  api.open-meteo.com. Adding a
   new external source needs a deliberate decision, not a drive-by change.
 
 ## Access control (OWASP: broken access control)
@@ -35,11 +37,12 @@ actually apply to this project. Follow them in every change.
 
 - `update.py` uses only the Python standard library. Keep it that way;
   no third-party packages to audit or go stale.
-- The page loads no external scripts, fonts, or trackers. Keep all
-  assets same-origin so nothing third-party runs on the Kindle.
+- The page loads no external scripts, fonts, or trackers. Its only
+  cross-origin request is the data JSON from our own Cloudflare Worker
+  (`kindle-dash.kim353.workers.dev`); nothing third-party runs on the Kindle.
 
 ## Account hygiene
 
-- The GitHub account that owns this repo should have two-factor
-  authentication enabled; it is the one account whose compromise could
+- The GitHub and Cloudflare accounts behind this dashboard should have
+  two-factor authentication enabled; either one's compromise could
   change what the dashboard shows.
