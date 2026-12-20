@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache">
 <title>kindle_dash</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -15,12 +16,14 @@
   #temp { font-size: 72px; font-weight: bold; line-height: 1; }
   #wdesc { font-size: 26px; margin-top: 8px; }
   #wdetail { font-size: 20px; color: #9fb3c8; margin-top: 10px; line-height: 1.5; }
-  #news { list-style: none; }
-  #news li { font-size: 22px; line-height: 1.45; padding: 9px 0; border-bottom: 1px solid #2a333f; }
-  #news li:last-child { border-bottom: none; }
-  #news .src { color: #7d93ab; font-size: 17px; }
-  .ai { font-size: 24px; line-height: 1.7; }
-  .ai b { font-size: 30px; }
+  .world { font-size: 24px; line-height: 1.75; }
+  .world b { font-size: 30px; }
+  .world .off { color: #7d93ab; font-size: 17px; }
+  #fx { list-style: none; }
+  #fx li { font-size: 23px; line-height: 1.5; padding: 8px 0; border-bottom: 1px solid #2a333f; }
+  #fx li:last-child { border-bottom: none; }
+  #fx .cur { color: #9fb3c8; display: inline-block; width: 190px; }
+  #fx .rate { font-weight: bold; font-size: 27px; }
   #updated { margin-top: 24px; font-size: 16px; color: #5f7288; }
 </style>
 </head>
@@ -30,37 +33,85 @@
 
 <div class="row">
   <div class="card">
-    <h2>과천 날씨</h2>
+    <h2>과천 날씨 (기상청)</h2>
     <div id="temp">--°</div>
     <div id="wdesc">날씨 불러오는 중…</div>
     <div id="wdetail"></div>
   </div>
   <div class="card">
-    <h2>AI 단톡방 사용 현황</h2>
-    <div class="ai" id="ai">불러오는 중…</div>
+    <h2>세계 시간</h2>
+    <div class="world" id="world">불러오는 중…</div>
   </div>
 </div>
 
 <div class="card" style="display:block; width:auto; margin-top:16px;">
-  <h2>오늘 주요 뉴스</h2>
-  <ul id="news"><li>뉴스 불러오는 중…</li></ul>
+  <h2>환율 (한국수출입은행 매매기준율)</h2>
+  <ul id="fx"><li>환율 불러오는 중…</li></ul>
 </div>
 
 <div id="updated"></div>
 
 <script>
-// ---- 시계 (1초마다) ----
 var DAYS = ['일','월','화','수','목','금','토'];
 function pad(n){ return (n < 10 ? '0' : '') + n; }
+
+// ---- 세계 시간 (UTC 기준 오프셋 + 서머타임 규칙 직접 계산, 구형 브라우저 호환) ----
+function lastSunday(year, month){ // month 0-11, 그 달 마지막 일요일 날짜
+  var d = new Date(Date.UTC(year, month + 1, 0));
+  return d.getUTCDate() - d.getUTCDay();
+}
+function nthSunday(year, month, n){
+  var d = new Date(Date.UTC(year, month, 1));
+  return 1 + ((7 - d.getUTCDay()) % 7) + (n - 1) * 7;
+}
+function euDST(now){ // 유럽: 3월 마지막 일요일 01:00 UTC ~ 10월 마지막 일요일 01:00 UTC
+  var y = now.getUTCFullYear();
+  var start = Date.UTC(y, 2, lastSunday(y, 2), 1);
+  var end = Date.UTC(y, 9, lastSunday(y, 9), 1);
+  var t = now.getTime();
+  return t >= start && t < end;
+}
+function usDST(now){ // 미국: 3월 둘째 일요일 07:00 UTC ~ 11월 첫째 일요일 06:00 UTC (동부 기준)
+  var y = now.getUTCFullYear();
+  var start = Date.UTC(y, 2, nthSunday(y, 2, 2), 7);
+  var end = Date.UTC(y, 10, nthSunday(y, 10, 1), 6);
+  var t = now.getTime();
+  return t >= start && t < end;
+}
+function fmtOffset(min){
+  var sign = min < 0 ? '-' : '+', a = Math.abs(min);
+  return 'UTC' + sign + Math.floor(a / 60) + (a % 60 ? ':' + pad(a % 60) : '');
+}
 function tick(){
-  var d = new Date();
-  document.getElementById('clock').innerHTML = pad(d.getHours()) + ':' + pad(d.getMinutes());
+  var now = new Date();
+  var utc = now.getTime() + now.getTimezoneOffset() * 60000;
+  var eu = euDST(now), us = usDST(now);
+  // 런던·더블린은 같은 시간대라 한 줄로, GMT는 겨울에 런던과 같아 그때는 합쳐 표시
+  var cities = [
+    { name: '한국', off: 540 },
+    { name: '워싱턴 DC', off: us ? -240 : -300 },
+    { name: eu ? '런던 · 더블린' : '런던 · 더블린 · GMT', off: eu ? 60 : 0 },
+    { name: '파리', off: eu ? 120 : 60 }
+  ];
+  if (eu) cities.splice(2, 0, { name: 'GMT', off: 0 });
+  var html = '';
+  for (var i = 0; i < cities.length; i++) {
+    var d = new Date(utc + cities[i].off * 60000);
+    html += cities[i].name + ' <b>' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</b> '
+      + '<span class="off">' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + DAYS[d.getDay()]
+      + ' · ' + fmtOffset(cities[i].off) + '</span><br>';
+  }
+  document.getElementById('world').innerHTML = html;
+
+  var kst = new Date(utc + 540 * 60000);
+  document.getElementById('clock').innerHTML = pad(kst.getHours()) + ':' + pad(kst.getMinutes());
   document.getElementById('date').innerHTML =
-    d.getFullYear() + '년 ' + (d.getMonth()+1) + '월 ' + d.getDate() + '일 ' + DAYS[d.getDay()] + '요일';
+    kst.getFullYear() + '년 ' + (kst.getMonth() + 1) + '월 ' + kst.getDate() + '일 '
+    + DAYS[kst.getDay()] + '요일';
 }
 tick(); setInterval(tick, 1000);
 
-// ---- 공통 XHR (오래된 브라우저 호환) ----
+// ---- 날씨·환율: 서버(GitHub Actions)가 갱신하는 data.json 읽기 ----
 function get(url, cb){
   var x = new XMLHttpRequest();
   x.open('GET', url, true);
@@ -69,12 +120,6 @@ function get(url, cb){
   };
   x.send();
 }
-
-// ---- 날씨·뉴스: 서버(GitHub Actions)가 1시간마다 갱신하는 data.json 읽기 ----
-var WCODE = {0:'맑음',1:'대체로 맑음',2:'부분적으로 흐림',3:'흐림',45:'안개',48:'안개',
-  51:'약한 이슬비',53:'이슬비',55:'강한 이슬비',61:'약한 비',63:'비',65:'강한 비',
-  71:'약한 눈',73:'눈',75:'강한 눈',77:'싸락눈',80:'소나기',81:'소나기',82:'강한 소나기',
-  85:'눈 소나기',86:'눈 소나기',95:'뇌우',96:'우박 동반 뇌우',99:'우박 동반 뇌우'};
 function loadData(){
   get('data.json?t=' + new Date().getTime(), function(t){
     if (!t) return;
@@ -82,40 +127,29 @@ function loadData(){
     if (j.weather) {
       var w = j.weather;
       document.getElementById('temp').innerHTML = w.temp + '°';
-      document.getElementById('wdesc').innerHTML = WCODE[w.code] || '';
+      document.getElementById('wdesc').innerHTML = w.desc || '';
       document.getElementById('wdetail').innerHTML =
-        '체감 ' + w.feels + '° · 습도 ' + w.humidity + '%<br>'
+        '습도 ' + w.humidity + '%'
+        + (w.feels !== undefined && w.feels !== null ? ' · 체감 ' + w.feels + '°' : '') + '<br>'
         + '오늘 최고 ' + w.today_max + '° / 최저 ' + w.today_min + '° · 강수확률 ' + w.rain_prob + '%<br>'
         + '내일 최고 ' + w.tomorrow_max + '° / 최저 ' + w.tomorrow_min + '°';
     }
-    if (j.news && j.news.length) {
+    if (j.fx && j.fx.length) {
       var html = '';
-      for (var i = 0; i < j.news.length; i++) {
-        html += '<li>' + j.news[i].title
-          + (j.news[i].src ? ' <span class="src">' + j.news[i].src + '</span>' : '') + '</li>';
+      for (var i = 0; i < j.fx.length; i++) {
+        html += '<li><span class="cur">' + j.fx[i].name + ' ' + j.fx[i].unit + '</span>'
+          + '<span class="rate">' + j.fx[i].rate + '</span> 원</li>';
       }
-      document.getElementById('news').innerHTML = html;
+      document.getElementById('fx').innerHTML = html;
+    } else {
+      document.getElementById('fx').innerHTML = '<li>환율 정보를 준비 중입니다</li>';
     }
     document.getElementById('updated').innerHTML =
-      '날씨·뉴스 갱신: ' + j.updated + ' (서버에서 1시간마다 자동 갱신)';
+      '날씨·환율 갱신: ' + j.updated + (j.fx_date ? ' · 환율 기준일 ' + j.fx_date : '');
   });
 }
-
-// ---- AI 사용 현황 (usage.json, Muse가 갱신) ----
-function loadAI(){
-  get('usage.json?t=' + new Date().getTime(), function(t){
-    if (!t) { document.getElementById('ai').innerHTML = '사용 현황을 불러오지 못했어요'; return; }
-    var j = JSON.parse(t);
-    document.getElementById('ai').innerHTML =
-      'Gemini <b>' + j.gemini + '회</b> 호출<br>'
-      + 'GPT <b>' + j.gpt + '회</b> 호출<br>'
-      + (j.note ? '<span style="color:#e8b34b; font-size:18px;">' + j.note + '</span><br>' : '')
-      + '<span style="color:#9fb3c8; font-size:18px;">' + j.updated + ' 기준</span>';
-  });
-}
-
-loadData(); loadAI();
-setInterval(function(){ loadData(); loadAI(); }, 60 * 60 * 1000);
+loadData();
+setInterval(loadData, 5 * 60 * 1000);
 </script>
 </body>
 </html>
