@@ -1,12 +1,12 @@
 {
- "updated": "2026-12-23 00:46",
+ "updated": "2026-12-23 06:04",
  "weather": {
-  "temp": 2,
+  "temp": 1,
   "desc": "부분적으로 흐림",
   "feels": -2,
-  "humidity": 82,
-  "today_max": 8,
-  "today_min": 0,
+  "humidity": 91,
+  "today_max": 9,
+  "today_min": 1,
   "rain_prob": 35,
   "tomorrow_max": 6,
   "tomorrow_min": -2,
