@@ -1,11 +1,6 @@
 name: update dashboard data
 
 on:
-  schedule:
-    # GitHub drops/delays most scheduled runs for this repo (observed:
-    # roughly one run every 3 hours despite an hourly cron), so ask
-    # three times an hour to land closer to the intended hourly refresh.
-    - cron: "7,27,47 * * * *"
   workflow_dispatch:
 
 permissions:
