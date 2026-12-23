@@ -1,15 +1,15 @@
 {
- "updated": "2026-12-23 10:16",
+ "updated": "2026-12-23 16:25",
  "weather": {
-  "temp": 4,
+  "temp": 8,
   "desc": "대체로 맑음",
-  "feels": 1,
-  "humidity": 81,
+  "feels": 6,
+  "humidity": 72,
   "today_max": 9,
   "today_min": 2,
-  "rain_prob": 29,
-  "tomorrow_max": 6,
-  "tomorrow_min": -3,
+  "rain_prob": 22,
+  "tomorrow_max": 5,
+  "tomorrow_min": -4,
   "source": "Open-Meteo (기상청 키 대기 중)"
  },
  "fx": null,
